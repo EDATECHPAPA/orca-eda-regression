@@ -1,0 +1,109 @@
+name: Validate Plugin
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Manifest, TypeScript & Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate orca-plugin.json manifest
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync("orca-plugin.json", "utf8"));
+            if (manifest.manifestVersion !== 2) throw new Error("Expected manifestVersion 2");
+            if (!manifest.id || typeof manifest.id !== "string") throw new Error("Missing plugin id");
+            if (manifest.id.startsWith("orca-")) throw new Error("Plugin id must not start with reserved orca- prefix");
+            if (!/^\d+\.\d+\.\d+/.test(manifest.version || "")) throw new Error("Invalid semver version");
+            if (!manifest.main || !fs.existsSync(manifest.main)) throw new Error("Missing main entry: " + manifest.main);
+            for (const panel of manifest.contributes?.panels ?? []) {
+              if (!panel.entry || !fs.existsSync(panel.entry)) throw new Error("Missing panel entry: " + panel.entry);
+            }
+            console.log("Manifest valid:", manifest.id, manifest.version);
+          '
+
+      - name: Install TypeScript and tsx in temporary tool directory
+        run: |
+          mkdir -p /tmp/ci-tools/node_modules/orca
+          npm --prefix /tmp/ci-tools install --no-save typescript@5.8.3 tsx@4.19.3 @types/node@22
+          cat <<'EOF' > /tmp/ci-tools/node_modules/orca/package.json
+          {
+            "name": "orca",
+            "version": "0.0.0",
+            "exports": {
+              "./testing": "./testing.cjs"
+            }
+          }
+          EOF
+          cat <<'EOF' > /tmp/ci-tools/node_modules/orca/testing.cjs
+          const nodeTest = require('node:test')
+          const assert = require('node:assert/strict')
+          module.exports = {
+            test: nodeTest.test,
+            describe: nodeTest.describe,
+            beforeEach: nodeTest.beforeEach,
+            afterEach: nodeTest.afterEach,
+            assert
+          }
+          EOF
+          cat <<'EOF' > /tmp/ci-tools/orca-testing.d.ts
+          declare module 'orca/testing' {
+            export { test, describe, beforeEach, afterEach } from 'node:test'
+            export { default as assert } from 'node:assert/strict'
+          }
+          EOF
+
+      - name: Type-check parser, log-reader, and unit tests
+        run: |
+          /tmp/ci-tools/node_modules/.bin/tsc \
+            --noEmit \
+            --strict \
+            --target ES2022 \
+            --module ESNext \
+            --moduleResolution Bundler \
+            --isolatedModules \
+            --skipLibCheck \
+            --types node \
+            --typeRoots /tmp/ci-tools/node_modules/@types \
+            /tmp/ci-tools/orca-testing.d.ts \
+            src/parser.ts \
+            src/log-reader.ts \
+            src/parser.test.ts \
+            src/log-reader.test.ts
+
+      - name: Run parser and log-reader unit tests
+        run: |
+          NODE_PATH=/tmp/ci-tools/node_modules \
+            /tmp/ci-tools/node_modules/.bin/tsx --test \
+            src/parser.test.ts \
+            src/log-reader.test.ts
+
+      - name: Run Orca plugin CLI checks (when available)
+        run: |
+          if command -v orca >/dev/null 2>&1; then
+            orca plugin validate . --json
+            orca plugin check . --json
+            orca plugin test . --json
+          else
+            echo "orca CLI not installed on this runner; manifest, TypeScript, and unit tests passed."
+          fi

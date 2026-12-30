@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "eda-regression",
   "name": "EDA Regression",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Analyze simulation and timing logs in a regression dashboard.",
   "engines": {
     "orca": ">=1.4.247"

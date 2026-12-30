@@ -1,0 +1,20 @@
+Chronologic VCS simulator copyright 1991-2025
+Command: ./simv +UVM_TESTNAME=axi_coh_test
+Warning-[TMPO] Time scale missing on module
+  Module 'axi_stub' has no timescale directive.
+UVM_INFO @ 0: reporter [RNTST] Running test axi_coh_test...
+UVM_ERROR tb/scb/axi_scb.sv(215) @ 18400: uvm_test_top.env.scb [AXI_SCB] Read data mismatch: expected 0xdeadbeef got 0xdead0000
+Error-[ASSERTION] Assertion failure in tb_top.u_dut.u_arb.p_grant_onehot
+  "rtl/arb.sv", line 94: tb_top.u_dut.u_arb.p_grant_onehot: started at 18410ps failed at 18420ps
+UVM_FATAL tb/env/axi_env.sv(310) @ 20000: uvm_test_top.env [WATCHDOG] Simulation watchdog timeout reached
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   19
+UVM_WARNING :    1
+UVM_ERROR :    2
+UVM_FATAL :    1
+$finish called from file "/tools/uvm-1.2/src/base/uvm_root.svh", line 517.
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 20000 ps

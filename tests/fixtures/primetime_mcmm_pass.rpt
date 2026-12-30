@@ -1,0 +1,33 @@
+****************************************
+Report : global_timing
+Design : soc_top
+Version: V-2023.12-SP4 (PrimeTime DMSA)
+****************************************
+
+Scenario: func_ssg_0p72v_125c_cworst (mode: func, corner: ssg_0p72v_125c)
+Setup violations
+------------------------------------------------------------------------
+                            Total   reg->reg    in->reg   reg->out    in->out
+------------------------------------------------------------------------
+WNS                         0.038      0.038      0.112      0.095      0.000
+TNS                         0.000      0.000      0.000      0.000      0.000
+NUM                             0          0          0          0          0
+------------------------------------------------------------------------
+
+Hold violations
+No hold violations found.
+
+Scenario: func_ffg_0p88v_m40c_cbest (mode: func, corner: ffg_0p88v_m40c)
+Setup violations
+No setup violations found.
+
+Hold violations
+------------------------------------------------------------------------
+                            Total   reg->reg    in->reg   reg->out    in->out
+------------------------------------------------------------------------
+WNS                         0.014      0.014      0.045      0.029      0.000
+TNS                         0.000      0.000      0.000      0.000      0.000
+NUM                             0          0          0          0          0
+------------------------------------------------------------------------
+
+Thank you for using PrimeTime.

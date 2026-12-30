@@ -1,0 +1,31 @@
+Chronologic VCS simulator copyright 1991-2025
+Contains Synopsys proprietary information.
+Command: ./simv +UVM_TESTNAME=dma_burst_test +ntb_random_seed=42
+Warning-[LCA_FEATURES_ENABLED] Usage warning
+  LCA features enabled by '-lca' argument on the command line.
+UVM_INFO @ 0: reporter [RNTST] Running test dma_burst_test...
+UVM_INFO tb/env/dma_env.sv(88) @ 1000: uvm_test_top.env [DMA_ENV] Error injection disabled (error_count=0)
+UVM_INFO tb/seq/dma_seq.sv(142) @ 45200: uvm_test_top.env.sqr [DMA_SEQ] Completed 256 transfers with no errors
+UVM_INFO /tools/uvm-1.2/src/base/uvm_objection.svh(1271) @ 45500: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+
+--- UVM Report catcher Summary ---
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :    0
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :    0
+Number of caught UVM_WARNING reports :    0
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   42
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+$finish called from file "/tools/uvm-1.2/src/base/uvm_root.svh", line 517.
+$finish at simulation time                45500
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 45500 ps
+CPU Time:      4.120 seconds;       Data structure size:  18.4Mb

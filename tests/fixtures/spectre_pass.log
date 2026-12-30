@@ -1,0 +1,13 @@
+Cadence (R) Virtuoso (R) Spectre (R) Circuit Simulator
+Version 23.1.0.305.isr4 64bit -- 12 Jun 2025
+Command line: spectre +aps ldo_tran.scs
+
+Notice from spectre during hierarchy flattening.
+    N1: Parameter 'error_tol' set to default 1e-6.
+WARNING (CMI-2015): M0: Effective length is less than recommended minimum.
+WARNING (SPECTRE-16707): Only tran supports psfxl format, result of other analyses will be in psfbin format.
+
+tran: time = 100 ns       (100 %), step = 12.5 ps
+Aggregate audit (11:12:04 AM, Wed Dec 30, 2026):
+Time used: CPU = 18.4 s, elapsed = 6.2 s, util. = 296%.
+spectre completes with 0 errors, 2 warnings, and 4 notices.

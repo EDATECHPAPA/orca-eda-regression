@@ -1,0 +1,20 @@
+****************************************
+Report : timing
+        -path_type full
+        -delay_type max
+        -max_paths 1
+Design : dma_engine
+Version: V-2023.12-SP4
+****************************************
+
+  Startpoint: u_ctrl/state_reg[2]
+              (rising edge-triggered flip-flop clocked by clk_sys)
+  Endpoint: u_fifo/wr_ptr_reg[5]
+            (rising edge-triggered flip-flop clocked by clk_sys)
+  Path Group: clk_sys
+  Path Type: max
+
+  data required time                                                 2.450
+  data arrival time                                                 -2.365
+  -------------------------------------------------------------------------
+  slack (MET)                                                        0.085

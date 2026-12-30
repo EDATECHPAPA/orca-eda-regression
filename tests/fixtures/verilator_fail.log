@@ -1,0 +1,6 @@
+Verilator 5.028 2024-08-21
+%Warning-WIDTHEXPAND: rtl/mac.sv:41:20: Operator ADD expects 32 bits on the RHS, but RHS's VARREF 'bias' generates 16 bits.
+%Error-WIDTH: rtl/mac.sv:62:11: Assignment target width mismatch on 'acc_q'.
+%Error: rtl/mac.sv:79:5: Unresolved reference to signal 'valid_r'.
+%Error: Exiting due to 2 error(s)
+%Error: Command Failed /usr/bin/verilator_bin --cc rtl/mac.sv

@@ -4,15 +4,31 @@ Simulation, synthesis, and STA regression dashboard plugin for Orca.
 
 > **Manifest ID Note**: Per Orca `manifestVersion: 2` rules, `"id"` in `orca-plugin.json` is `"eda-regression"` (avoiding the reserved `orca-` prefix).
 
-## Planned Scope
-- Parse VCS / Xcelium / Verilator / Spectre simulation logs (`UVM_ERROR`, `UVM_FATAL`, `$finish`, pass/fail)
-- Parse PrimeTime / Design Compiler STA & synthesis reports (`WNS`, `TNS`, failing endpoints, area)
-- Present an interactive pass/fail & timing summary panel in Orca's sidebar with failure log snippet export
+## Supported Tools & Reports
+- **Digital Simulation (`digital`)**:
+  - **Synopsys VCS / UVM**: `UVM_ERROR`, `UVM_FATAL`, `UVM_WARNING`, UVM Report Summary & catcher summary handling, `Error-[...]`, `Warning-[...]`, `Fatal-[...]`, SVA assertions, VCS Simulation Report
+  - **Cadence Xcelium (`xrun` / `xmsim` / `xmelab`)**: `*E,`, `*F,`, `*W,`, `*N,` diagnostics, `RNQUIE` simulation completion, UVM summaries
+  - **Verilator**: `%Error`, `%Warning-*`, `%Fatal`, `Exiting due to N error(s)`, `*-* All Finished *-*`, `Verilog $finish` / `$fatal`
+- **Analog / SPICE (`spectre`)**:
+  - **Cadence Spectre**: `ERROR (SPECTRE-...)`, `FATAL (SPECTRE-...)`, `WARNING (CMI-...)`, convergence / timestep failures, `spectre completes with ...` summaries (ignoring `Notice from spectre` info lines)
+- **STA & Synthesis (`timing`)**:
+  - **Synopsys PrimeTime / Design Compiler & MCMM**: multi-corner / multi-mode scenario tables and section reports (`report_qor`, `report_global_timing`, `report_timing`), per-scenario WNS / TNS / failing endpoints, worst-case aggregation across setup and hold, critical path extraction (`Startpoint → Endpoint`), and `slack (MET|VIOLATED)` parsing
+- **Python Regression (`pytest`)**: pass/fail/skipped/warning counts, duration, and assertion failures
 
-## Orca plugin
+## Large Log Handling
+Files loaded from the workspace (`.log`, `.rpt`, `.qor`, `.sta`, `.timing`) and pasted logs larger than 500,000 bytes/characters are safely **head + tail sampled** in O(1) memory (`src/log-reader.ts`) so startup/compile diagnostics and end-of-run summaries are preserved without stalling the worker. Truncated runs are flagged with `truncated: true`.
 
-Install this repository as an Orca plugin, open **EDA Regression** in the sidebar, and paste a named log. Select digital simulation (VCS, Verilator or Xcelium), Spectre, or PrimeTime/DC timing before analyzing. Runs are retained in plugin storage; the dashboard shows status, timing values, messages, and a selectable failure summary. Clear runs removes the retained results.
+## Orca Plugin Usage
 
-A run without an explicit passing signal remains unknown; `$finish` alone is not a pass. Parsing is based on common textual report formats, so review the original log for unsupported tool-specific formats. Timing values are displayed as reported, without unit conversion. The worker accepts up to 500,000 characters per log and retains the latest 50 results.
+Install this repository as an Orca plugin, open **EDA Regression** in the sidebar, and either scan/load a workspace report or paste a named log. Select digital simulation (VCS, Verilator, or Xcelium), Spectre, PrimeTime/DC timing, or pytest before analyzing. Runs are retained in plugin storage (latest 50 results); the dashboard shows status, detected tool, timing & MCMM scenario summaries, filtered diagnostics, and a copyable failure summary.
 
-Run `orca plugin validate . --json`, `orca plugin check . --json`, and `orca plugin test . --json` to verify the plugin.
+A digital run without an explicit passing signal or clean UVM/error summary remains `unknown`; `$finish` alone is not treated as a pass. Timing values are displayed as reported, without unit conversion.
+
+## Verification
+
+Run locally with Orca CLI:
+```sh
+orca plugin validate . --json
+orca plugin check . --json
+orca plugin test . --json
+```

@@ -1,0 +1,29 @@
+****************************************
+Report : global_timing
+Design : soc_top
+Version: V-2023.12-SP4 (PrimeTime DMSA)
+****************************************
+
+Information: Starting multi-scenario timing aggregation with 0 errors during link.
+Warning: Clock 'clk_aux' has unconstrained endpoints. (TIM-104)
+
+Scenario                     Mode   Corner              Check  WNS      TNS       Failing Endpoints
+---------------------------------------------------------------------------------------------------
+func_ssg_0p72v_125c_cworst   func   ssg_0p72v_125c      setup  -0.145   -3.420    27
+func_ffg_0p88v_m40c_cbest    func   ffg_0p88v_m40c      hold   -0.018   -0.095     5
+scan_ssg_0p72v_125c_cworst   scan   ssg_0p72v_125c      setup   0.042    0.000     0
+
+Scenario: func_ssg_0p72v_125c_cworst (mode: func, corner: ssg_0p72v_125c, check: setup)
+  Startpoint: u_core/u_alu/op_a_reg[15]
+  Endpoint: u_core/u_alu/res_reg[31]
+  Path Type: max
+  slack (VIOLATED)                                              -0.145
+
+Scenario: func_ffg_0p88v_m40c_cbest (mode: func, corner: ffg_0p88v_m40c, check: hold)
+  Startpoint: u_io/sync_ff0_reg
+  Endpoint: u_io/sync_ff1_reg
+  Path Type: min
+  slack (VIOLATED)                                              -0.018
+
+Memory usage for this session 4128 Mbytes.
+Thank you for using PrimeTime.
