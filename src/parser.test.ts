@@ -187,3 +187,23 @@ test('pytest regression summary and failure details', () => {
   assert.equal(r.failures.length, 3)
   assert.equal(parseLog('incomplete', 'collecting...', 'pytest').status, 'unknown')
 })
+
+test('path estimates deduplicate endpoints and yield to timing summaries', () => {
+  const paths = 'Startpoint: a\nEndpoint: b (pin)\nslack (VIOLATED) -0.2\nStartpoint: c\nEndpoint: b (pin)\nslack (VIOLATED) -0.1\n'
+  const estimated = parseLog('paths', paths, 'timing')
+  assert.equal(estimated.endpoints, 1)
+  assert.equal(estimated.endpointsEstimated, true)
+  assert.equal(estimated.tns, null)
+  const summary = parseLog('summary', paths + 'WNS: -0.05\nTNS: -9\nNVP: 12\n', 'timing')
+  assert.equal(summary.wns, -0.05)
+  assert.equal(summary.tns, -9)
+  assert.equal(summary.endpoints, 12)
+})
+
+test('detects and parses Questa diagnostics', () => {
+  const result = parseLog('questa', 'QuestaSim vsim\n# ** Warning: caution\n# ** Error: broken\nTEST PASSED\n', 'digital')
+  assert.equal(result.tool, 'questa')
+  assert.equal(result.errors, 1)
+  assert.equal(result.warnings, 1)
+  assert.equal(result.status, 'fail')
+})

@@ -26,7 +26,7 @@ test('truncateLogText keeps small logs untouched and head+tail samples large log
 
   const parsed = parseLog('large_pasted', rBig.text, 'digital')
   assert.equal(parsed.tool, 'vcs')
-  assert.equal(parsed.status, 'pass')
+  assert.equal(parsed.status, 'unknown')
   assert.equal(parsed.warnings, 1)
   assert.equal(parsed.errors, 0)
 })
@@ -67,11 +67,21 @@ test('readBoundedLogFile reads large log files with head+tail without loading fu
 
     const parsed = parseLog('huge_xcelium', largeRes.text, 'digital')
     assert.equal(parsed.tool, 'xcelium')
-    assert.equal(parsed.status, 'pass')
+    assert.equal(parsed.status, 'unknown')
     assert.equal(parsed.finished, true)
     assert.equal(parsed.warnings, 1)
     assert.equal(parsed.errors, 0)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('detects omitted errors despite a passing tail', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'orca-scan-'))
+  try {
+    const file = join(dir, 'middle.log')
+    await writeFile(file, 'header\n' + 'padding\n'.repeat(9000) + 'Error-[BAD] broken\n' + 'padding\n'.repeat(9000) + 'TEST PASSED\n')
+    const read = await readBoundedLogFile(file, { maxBytes: 1024, headBytes: 256 })
+    assert.equal(parseLog('middle', read.text, 'digital').status, 'fail')
+  } finally { await rm(dir, { recursive: true, force: true }) }
 })

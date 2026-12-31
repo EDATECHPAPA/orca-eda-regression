@@ -37,10 +37,11 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!name.trim() || !text.trim() || !['digital', 'spectre', 'timing', 'pytest'].includes(kind)) {
       throw new Error('Provide a name, non-empty log, and valid log type.')
     }
-    const bounded = truncateLogText(text)
+    const bounded = meta?.truncated ? { text, truncated: false } : truncateLogText(text)
     const parsed = parseLog(name.trim().slice(0, 100), bounded.text, kind)
     if (meta?.truncated || bounded.truncated) {
       parsed.truncated = true
+      if (parsed.status === 'pass') parsed.status = 'unknown'
     }
     if (meta?.totalBytes !== undefined) {
       parsed.totalBytes = meta.totalBytes

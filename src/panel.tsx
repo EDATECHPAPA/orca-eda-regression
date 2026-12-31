@@ -121,13 +121,13 @@ export default function Panel() {
             <Row gap="sm">
               <Text weight="semibold">{r.name}</Text>
               <Badge tone={r.status === 'fail' ? 'danger' : r.status === 'pass' ? 'success' : 'neutral'}>
-                {r.status.toUpperCase()}
+                {r.truncated && r.status === 'unknown' ? 'INCOMPLETE' : r.status.toUpperCase()}
               </Badge>
             </Row>
             <Text size="xs">
               {r.kind}
               {r.tool && r.tool !== 'unknown' ? ` (${r.tool})` : ''} · errors {r.errors} · fatals {r.fatals} · warnings {r.warnings}
-              {r.truncated ? ' · head+tail sampled' : ''}
+              {r.truncated ? ' · WARNING: sampled log; verdict may be incomplete' : ''}
             </Text>
             {r.kind === 'pytest' ? (
               <Text size="xs">
@@ -135,7 +135,7 @@ export default function Panel() {
               </Text>
             ) : null}
             <Text size="xs">
-              WNS: {r.wns ?? '—'} · TNS: {r.tns ?? '—'} · endpoints: {r.endpoints ?? '—'}
+              WNS: {r.wns ?? '—'} · TNS: {r.tns ?? '—'} · endpoints{r.endpointsEstimated ? ' (estimated from reported paths)' : ''}: {r.endpoints ?? '—'}
             </Text>
             {r.path ? <Text size="xs">Path: {r.path}</Text> : null}
             {r.scenarios && r.scenarios.length > 0 ? (

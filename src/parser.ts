@@ -1,6 +1,6 @@
 export type Status = 'pass' | 'fail' | 'unknown'
 export type Kind = 'digital' | 'spectre' | 'timing' | 'pytest'
-export type Tool = 'vcs' | 'xcelium' | 'verilator' | 'spectre' | 'primetime' | 'pytest' | 'unknown'
+export type Tool = 'vcs' | 'xcelium' | 'verilator' | 'spectre' | 'primetime' | 'pytest' | 'questa' | 'unknown'
 export type Failure = { severity: 'error' | 'fatal' | 'warning'; line: number; text: string }
 export type TimingCheckType = 'setup' | 'hold' | 'max' | 'min'
 export type TimingScenario = {
@@ -35,6 +35,7 @@ export type Result = {
   duration?: number | null
   truncated?: boolean
   totalBytes?: number
+  endpointsEstimated?: boolean
 }
 
 const NUM_RE = '([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?)'
@@ -69,6 +70,7 @@ function detectTool(text: string, kind: Kind): Tool {
       ? 'primetime'
       : 'unknown'
   }
+  if (/\b(?:Questa(?:Sim)?|ModelSim|vsim|vlog|vcom)\b/i.test(text)) return 'questa'
   if (/\b(?:xrun|xmsim|xmelab|xmvlog|xmvhdl|xcelium|irun|ncsim)\b|\*[EFWN],[A-Z0-9_]+/i.test(text)) {
     return 'xcelium'
   }
@@ -83,9 +85,17 @@ function detectTool(text: string, kind: Kind): Tool {
 
 /** Parse one complete or bounded log. Unknown/incomplete runs are never assumed to pass. */
 export function parseLog(name: string, text: string, kind: Kind): Result {
-  if (kind === 'pytest') return parsePytest(name, text)
-  if (kind === 'timing') return parseTiming(name, text)
-  return parseSimulation(name, text, kind)
+  const result = kind === 'pytest' ? parsePytest(name, text)
+    : kind === 'timing' ? parseTiming(name, text) : parseSimulation(name, text, kind)
+  if (/Error-\[SCAN\]/.test(text)) {
+    result.status = 'fail'
+    if (!result.errors && !result.fatals) result.errors = 1
+  }
+  if (/\[orca-eda-regression:\s*truncated\b/i.test(text)) {
+    result.truncated = true
+    if (result.status === 'pass') result.status = 'unknown'
+  }
+  return result
 }
 
 function parseSimulation(name: string, text: string, kind: 'digital' | 'spectre'): Result {
@@ -205,17 +215,17 @@ function parseSimulation(name: string, text: string, kind: 'digital' | 'spectre'
     let explicitToolTag = false
 
     if (
-      /\bUVM_FATAL\b|%Fatal(?:-|\s*:|\b)|\bFatal-\[|\*F,[A-Z0-9_]+|\bFATAL\s*\([A-Z]+-\d+\)|\bVerilog \$fatal\b/i.test(line)
+      /(?:^|\s)#?\s*\*\*\s*Fatal:|\bUVM_FATAL\b|%Fatal(?:-|\s*:|\b)|\bFatal-\[|\*F,[A-Z0-9_]+|\bFATAL\s*\([A-Z]+-\d+\)|\bVerilog \$fatal\b/i.test(line)
     ) {
       severity = 'fatal'
       explicitToolTag = true
     } else if (
-      /\bUVM_ERROR\b|%Error(?:-|\s*:|\b)|\bError-\[|\*E,[A-Z0-9_]+|\bERROR\s*\([A-Z]+-\d+\)|^Error(?:\s+found by spectre)?\s*:/i.test(line)
+      /(?:^|\s)#?\s*\*\*\s*Error:|\bUVM_ERROR\b|%Error(?:-|\s*:|\b)|\bError-\[|\*E,[A-Z0-9_]+|\bERROR\s*\([A-Z]+-\d+\)|^Error(?:\s+found by spectre)?\s*:/i.test(line)
     ) {
       severity = 'error'
       explicitToolTag = true
     } else if (
-      /\bUVM_WARNING\b|%Warning(?:-|\s*:|\b)|\bWarning-\[|\*W,[A-Z0-9_]+|\bWARNING\s*\([A-Z]+-\d+\)|^Warning\s*:/i.test(line)
+      /(?:^|\s)#?\s*\*\*\s*Warning:|\bUVM_WARNING\b|%Warning(?:-|\s*:|\b)|\bWarning-\[|\*W,[A-Z0-9_]+|\bWARNING\s*\([A-Z]+-\d+\)|^Warning\s*:/i.test(line)
     ) {
       severity = 'warning'
       explicitToolTag = true
@@ -348,8 +358,9 @@ function parseTiming(name: string, text: string): Result {
   let globalEndpoints: number | null = null
   let globalPath: string | null = null
   let globalPathSlack: number | null = null
-  let violatedPathCount = 0
-  let violatedPathTns = 0
+  const violatedEndpoints = new Set<string>()
+  let currentEndpoint: string | null = null
+  let summaryWns: number | null = null
 
   // Per-scenario buckets keyed by `${scenario}::${checkType ?? ''}`
   const scenarioOrder: string[] = []
@@ -425,7 +436,10 @@ function parseTiming(name: string, text: string): Result {
         }
       }
     } else {
-      if (metric.wns !== undefined) globalWns = minNullable(globalWns, metric.wns)
+      if (metric.wns !== undefined) {
+        if (metric.slack === undefined) summaryWns = minNullable(summaryWns, metric.wns)
+        globalWns = minNullable(globalWns, metric.wns)
+      }
       if (metric.tns !== undefined) globalTns = minNullable(globalTns, metric.tns)
       if (metric.endpoints !== undefined) globalEndpoints = maxNullable(globalEndpoints, metric.endpoints)
       if (metric.path) {
@@ -620,9 +634,11 @@ function parseTiming(name: string, text: string): Result {
     if (sp) {
       currentStartpoint = sp[1].trim()
       currentPath = null
+      currentEndpoint = null
     }
     const ep = line.match(/^Endpoint:\s*(.+)/i)
     if (ep && currentStartpoint) {
+      currentEndpoint = ep[1].trim().split(/\s+/)[0]
       currentPath = `${currentStartpoint} → ${ep[1].trim()}`
       recordMetric({ path: currentPath })
     }
@@ -631,8 +647,7 @@ function parseTiming(name: string, text: string): Result {
       const slackVal = Number(sl[2])
       const violated = sl[1].toUpperCase() === 'VIOLATED' || slackVal < 0
       if (violated) {
-        violatedPathCount++
-        violatedPathTns = roundMetric(violatedPathTns + slackVal)
+        if (currentEndpoint) violatedEndpoints.add(currentEndpoint)
       }
       recordMetric({
         wns: slackVal,
@@ -693,13 +708,13 @@ function parseTiming(name: string, text: string): Result {
     }
 
     if (aggWns !== null) wns = wns === null ? aggWns : Math.min(wns, aggWns)
-    if (aggTns !== null) tns = tns === null ? aggTns : Math.min(tns, aggTns)
-    if (aggEndpoints !== null) endpoints = endpoints === null ? aggEndpoints : Math.max(endpoints, aggEndpoints)
+    if (aggTns !== null && tns === null) tns = aggTns
+    if (aggEndpoints !== null && endpoints === null) endpoints = aggEndpoints
     if (worstPath) path = worstPath
-  } else if (violatedPathCount > 0) {
-    if (tns === null) tns = violatedPathTns
-    if (endpoints === null) endpoints = violatedPathCount
+  } else if (violatedEndpoints.size > 0 && endpoints === null) {
+    endpoints = violatedEndpoints.size
   }
+  if (summaryWns !== null) wns = summaryWns
 
   const anyScenarioFailed = scenarios.some(s => s.status === 'fail')
   const anyScenarioPassed = scenarios.some(s => s.status === 'pass')
@@ -730,6 +745,7 @@ function parseTiming(name: string, text: string): Result {
     endpoints,
     path
   }
+  if (globalEndpoints === null && scenarios.length === 0 && violatedEndpoints.size > 0) result.endpointsEstimated = true
   if (scenarios.length > 0) {
     result.scenarios = scenarios
   }

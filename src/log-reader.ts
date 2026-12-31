@@ -123,11 +123,11 @@ export async function readBoundedLogFile(
       const buf = Buffer.allocUnsafe(totalBytes)
       const readBytes = await readExact(handle, buf, 0)
       return {
-        text: buf.subarray(0, readBytes).toString('utf8'),
-        truncated: false,
+        text: buf.subarray(0, readBytes).toString('utf8') + (readBytes < totalBytes ? '\n[orca-eda-regression: truncated due to short read]' : ''),
+        truncated: readBytes < totalBytes,
         totalBytes,
         readBytes,
-        omittedBytes: 0
+        omittedBytes: totalBytes - readBytes
       }
     }
 
@@ -139,6 +139,20 @@ export async function readBoundedLogFile(
     const tailPos = Math.max(0, totalBytes - tailLen)
     const tailRead = tailLen > 0 ? await readExact(handle, tailBuf, tailPos) : 0
 
+    // Scan the entire file with bounded memory, including bytes trimmed at line boundaries.
+    // Retain an overlap so signatures split between chunks are still detected.
+    const chunk = Buffer.allocUnsafe(64 * 1024)
+    let position = 0, overlap = '', middleFailure = false, scanComplete = true
+    const signature = /(?:\b(?:Error|Fatal)-\[|%{1}(?:Error|Fatal)(?:-|\s*:)|\*[EF],[A-Z0-9_]+|\bUVM_(?:ERROR|FATAL)\b(?!\s*:\s*0\b)|(?:^|\n)\s*#?\s*\*\*\s*(?:Error|Fatal):|\b(?:test|simulation|regression|verification|run)\s*(?:status\s*[:=]\s*|result\s*[:=]\s*|[:=]\s*)?fail(?:ed|ure)?\b|\bTEST_FAIL(?:ED)?\b|\bassertion\s+failed\b)/i
+    while (position < totalBytes) {
+      const { bytesRead } = await handle.read(chunk, 0, Math.min(chunk.length, totalBytes - position), position)
+      if (!bytesRead) { scanComplete = false; break }
+      const part = overlap + chunk.subarray(0, bytesRead).toString('utf8')
+      if (signature.test(part)) middleFailure = true
+      overlap = part.slice(-1024)
+      position += bytesRead
+    }
+
     const headText = headRead > 0
       ? trimHeadToLineBoundary(stripIncompleteTrailingUtf8(headBuf.subarray(0, headRead)).toString('utf8'))
       : ''
@@ -148,7 +162,9 @@ export async function readBoundedLogFile(
     const readBytes = headRead + tailRead
     const omittedBytes = Math.max(0, totalBytes - readBytes)
     const marker = `[orca-eda-regression: truncated ${omittedBytes} bytes from middle of log]`
-    const text = headText ? `${headText}\n${marker}\n${tailText}` : `${marker}\n${tailText}`
+    const diagnostic = middleFailure ? '\nError-[SCAN] Error or failure signature found during full-file scan' : ''
+    const scanMarker = scanComplete ? '' : '\n[orca-eda-regression: full scan incomplete]'
+    const text = `${headText}\n${marker}${diagnostic}${scanMarker}\n${tailText}`
     return { text, truncated: true, totalBytes, readBytes, omittedBytes }
   } finally {
     await handle.close()

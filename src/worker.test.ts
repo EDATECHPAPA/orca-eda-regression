@@ -70,7 +70,7 @@ test('loads large >500KB simulation logs via bounded head+tail reading', async (
     const worker = await mountWorker(main, { host })
     const loaded = await worker.request('workspace.load', { path: 'large_vcs.log', kind: 'digital' })
     const run = loaded.runs[0]
-    assert.equal(run.status, 'pass')
+    assert.equal(run.status, 'unknown')
     assert.equal(run.tool, 'vcs')
     assert.equal(run.truncated, true)
     assert.ok((run.totalBytes ?? 0) > 500_000)
