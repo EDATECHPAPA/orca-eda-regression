@@ -1,0 +1,17 @@
+TOOL:	xrun(64)	24.03-s002: Started on Dec 30, 2026 at 10:00:01 UTC
+xmvlog: *W,WARNSV (tb/pkg/bus_pkg.sv,14|12): Unused local parameter 'DEBUG_MODE'.
+xmelab: *N,ELBEND: Elaboration completed successfully.
+xmsim: *N,SIMSTR: Starting simulation run.
+UVM_INFO @ 0: reporter [RNTST] Running test spi_flash_test...
+UVM_INFO tb/scb/spi_scb.sv(101) @ 12800: uvm_test_top.env.scb [SPI_SCB] Verified 64 frames; error status clean
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   28
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+Simulation complete via $finish(1) at time 13000 NS + 0
+xmsim: *N,RNQUIE: Simulation is complete.
+TOOL:	xrun(64)	24.03-s002: Exiting on Dec 30, 2026 at 10:00:18 UTC (total: 00:00:17)

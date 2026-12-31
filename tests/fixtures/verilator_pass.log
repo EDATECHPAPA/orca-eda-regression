@@ -1,0 +1,7 @@
+Verilator 5.028 2024-08-21
+%Warning-UNUSED: rtl/alu.sv:34:15: Signal is not used: 'carry_dbg'
+- V e r i l a t i o n   R e p o r t: Verilator 5.028
+Running ./obj_dir/Valu_tb
+[TB] Checked 1024 vectors with 0 errors
+*-* All Finished *-*
+- tb/alu_tb.sv:88: Verilog $finish

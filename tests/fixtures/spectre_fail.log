@@ -1,0 +1,8 @@
+Cadence (R) Virtuoso (R) Spectre (R) Circuit Simulator
+Version 23.1.0.305.isr4 64bit -- 12 Jun 2025
+Command line: spectre +aps pll_vco.scs
+
+WARNING (SPECTRE-16002): Initial condition on node 'vctrl' overridden.
+ERROR (SPECTRE-16080): No DC solution found (no convergence).
+FATAL (SPECTRE-18001): Time step too small at time = 4.21e-09 s; internal timestep too small in tran.
+spectre terminated prematurely due to fatal error.

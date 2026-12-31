@@ -1,0 +1,6 @@
+TOOL:	xrun(64)	24.03-s002: Started on Dec 30, 2026 at 10:05:00 UTC
+xmelab: *W,CUVWSI (rtl/fifo.sv,55|8): 2 input ports were not connected.
+xmsim: *E,ASRTST (rtl/fifo.sv,112): (time 8450 NS) Assertion tb_top.u_fifo.a_no_overflow has failed.
+xmsim: *F,INTERR: Internal watchdog abort triggered in channel 0.
+xrun: *E,SIMERR: Error during Simulation.
+TOOL:	xrun(64)	24.03-s002: Exiting on Dec 30, 2026 at 10:05:09 UTC (total: 00:00:09)
