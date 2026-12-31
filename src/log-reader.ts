@@ -143,7 +143,7 @@ export async function readBoundedLogFile(
     // Retain an overlap so signatures split between chunks are still detected.
     const chunk = Buffer.allocUnsafe(64 * 1024)
     let position = 0, overlap = '', middleFailure = false, scanComplete = true
-    const signature = /(?:\b(?:Error|Fatal)-\[|%{1}(?:Error|Fatal)(?:-|\s*:)|\*[EF],[A-Z0-9_]+|\bUVM_(?:ERROR|FATAL)\b(?!\s*:\s*0\b)|(?:^|\n)\s*#?\s*\*\*\s*(?:Error|Fatal):|\b(?:test|simulation|regression|verification|run)\s*(?:status\s*[:=]\s*|result\s*[:=]\s*|[:=]\s*)?fail(?:ed|ure)?\b|\bTEST_FAIL(?:ED)?\b|\bassertion\s+failed\b)/i
+    const signature = /(?:\b(?:Error|Fatal)-\[|%{1}(?:Error|Fatal)(?:-|\s*:)|\*[EF],[A-Z0-9_]+|\bUVM_(?:ERROR|FATAL)\b(?!\s*:\s*0\b)|(?:^|\n)\s*#?\s*\*\*\s*(?:Error|Fatal):|\b(?:test|simulation|regression|verification|run)\s*(?:status\s*[:=]\s*|result\s*[:=]\s*|[:=]\s*)?fail(?:ed|ure)?\b|\bTEST_FAIL(?:ED)?\b|\bassertion\s+failed\b|(?:^|\n)\s*(?:error|fatal|fail(?:ed|ure)?)\s*:|\b(?:convergence\s+(?:failure|failed)|failed\s+to\s+converge|singular\s+matrix)\b)/i
     while (position < totalBytes) {
       const { bytesRead } = await handle.read(chunk, 0, Math.min(chunk.length, totalBytes - position), position)
       if (!bytesRead) { scanComplete = false; break }
